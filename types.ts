@@ -13,6 +13,12 @@ export enum QuestionType {
   FillInBlank = "Fill in the Blank"
 }
 
+export enum Language {
+  English = "English",
+  Hindi = "Hindi",
+  Bilingual = "Bilingual (English + Hindi)"
+}
+
 export interface Question {
   id: number;
   text: string;
@@ -46,4 +52,5 @@ export interface GenerationConfig {
   questionCount: number;
   selectedTypes: QuestionType[];
   includeAnswerKey: boolean;
+  language: Language;
 }

@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { GenerationConfig, QuestionPaper } from "../types";
+import { GenerationConfig, QuestionPaper, Language } from "../types";
 
 const apiKey = process.env.API_KEY;
 
@@ -17,8 +17,13 @@ export const generateExamPaper = async (config: GenerationConfig): Promise<Quest
     difficulty,
     questionCount,
     selectedTypes,
-    includeAnswerKey
+    includeAnswerKey,
+    language
   } = config;
+
+  const languageInstruction = language === Language.Bilingual
+    ? "Generate ALL content (Titles, Instructions, Questions, Options) in both English and Hindi. Format: 'English Text / हिंदी टेक्स्ट'."
+    : `Generate ALL content in ${language}.`;
 
   const prompt = `
     Create a professional school examination paper.
@@ -29,14 +34,16 @@ export const generateExamPaper = async (config: GenerationConfig): Promise<Quest
     Difficulty Level: ${difficulty}
     Approximate Number of Questions: ${questionCount}
     Question Types to Include: ${selectedTypes.join(", ")}
+    Output Language: ${language}
     
     Requirements:
-    1. Create a realistic title for the exam.
-    2. Estimate total marks and time duration based on complexity.
-    3. Provide general instructions for the students at the top.
-    4. Group questions into logical sections (e.g., "Section A: Multiple Choice", "Section B: Theory").
-    5. Ensure questions are relevant to the grade level and topic.
-    ${includeAnswerKey ? "6. Include a brief answer key or correct answer for each question." : ""}
+    1. ${languageInstruction}
+    2. Create a realistic title for the exam.
+    3. Estimate total marks and time duration based on complexity.
+    4. Provide general instructions for the students at the top.
+    5. Group questions into logical sections (e.g., "Section A: Multiple Choice", "Section B: Theory").
+    6. Ensure questions are relevant to the grade level and topic.
+    ${includeAnswerKey ? "7. Include a brief answer key or correct answer for each question." : ""}
     
     Output MUST be strictly JSON following the defined schema.
   `;
@@ -64,7 +71,7 @@ export const generateExamPaper = async (config: GenerationConfig): Promise<Quest
               items: {
                 type: Type.OBJECT,
                 properties: {
-                  title: { type: Type.STRING, description: "Section title, e.g., Section A" },
+                  title: { type: Type.STRING, description: "Section title" },
                   instructions: { type: Type.STRING, description: "Specific instructions for this section" },
                   questions: {
                     type: Type.ARRAY,
@@ -73,7 +80,7 @@ export const generateExamPaper = async (config: GenerationConfig): Promise<Quest
                       properties: {
                         id: { type: Type.INTEGER },
                         text: { type: Type.STRING, description: "The question text" },
-                        type: { type: Type.STRING, description: "Type of question (MCQ, Short, etc)" },
+                        type: { type: Type.STRING, description: "Type of question" },
                         marks: { type: Type.INTEGER },
                         options: {
                           type: Type.ARRAY,

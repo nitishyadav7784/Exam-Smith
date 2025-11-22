@@ -27,6 +27,49 @@ const EditableText = ({
 };
 
 const PaperPreview: React.FC<PaperPreviewProps> = ({ paper }) => {
+  const handleExport = () => {
+    if (!paper) return;
+    
+    const paperContent = document.getElementById('paper-content');
+    if (!paperContent) return;
+
+    // Basic styles for the exported Word document
+    const styles = `
+      <style>
+        body { font-family: 'Times New Roman', serif; padding: 20px; }
+        h1 { text-align: center; font-size: 24px; text-transform: uppercase; }
+        .header-info { display: flex; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid #000; padding-bottom: 10px; font-weight: bold; }
+        .section-title { font-weight: bold; font-size: 18px; margin-top: 20px; background-color: #f0f0f0; padding: 5px; }
+        .question { margin-bottom: 15px; page-break-inside: avoid; }
+        .options { margin-left: 20px; }
+      </style>
+    `;
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>${paper.title}</title>
+        ${styles}
+      </head>
+      <body>
+        ${paperContent.innerHTML}
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob([htmlContent], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${paper.subject}_Exam_Paper.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   if (!paper) {
     return (
       <div className="h-full min-h-[600px] flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50">
@@ -39,7 +82,7 @@ const PaperPreview: React.FC<PaperPreviewProps> = ({ paper }) => {
 
   const renderQuestion = (q: Question, index: number) => {
     return (
-      <div key={q.id} className="mb-6 break-inside-avoid">
+      <div key={q.id} className="mb-6 break-inside-avoid question">
         <div className="flex items-start gap-2">
           <span className="font-bold min-w-[24px] text-gray-800">{index + 1}.</span>
           <div className="flex-1">
@@ -54,7 +97,7 @@ const PaperPreview: React.FC<PaperPreviewProps> = ({ paper }) => {
             
             {/* MC Options */}
             {q.options && q.options.length > 0 && (
-              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 ml-2">
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 ml-2 options">
                 {q.options.map((opt, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <div className="w-4 h-4 border border-gray-400 rounded-full flex-shrink-0"></div>
@@ -81,36 +124,45 @@ const PaperPreview: React.FC<PaperPreviewProps> = ({ paper }) => {
   };
 
   return (
-    // REMOVED: overflow-hidden (caused print clipping). ADDED: print:overflow-visible
-    <div className="bg-white shadow-lg rounded-xl overflow-hidden print:overflow-visible print:shadow-none print:rounded-none print:w-full">
+    // Fixed Print Clipping: Changed overflow-hidden to overflow-visible, removed rounding/shadow on print
+    <div className="bg-white shadow-lg rounded-xl overflow-visible print:shadow-none print:rounded-none print:w-full">
         {/* Controls Toolbar */}
-      <div className="bg-gray-800 text-white px-6 py-3 flex justify-between items-center no-print">
+      <div className="bg-gray-800 text-white px-6 py-3 flex justify-between items-center no-print rounded-t-xl">
         <div className="flex items-center gap-4">
             <span className="text-sm font-medium opacity-90">Preview Mode</span>
-            <span className="text-xs bg-gray-700 px-2 py-1 rounded text-gray-300 border border-gray-600">
-                Tip: Click any text to edit
+            <span className="text-xs bg-gray-700 px-2 py-1 rounded text-gray-300 border border-gray-600 hidden sm:inline-block">
+                Click text to edit
             </span>
         </div>
-        <button 
-            onClick={() => window.print()}
-            className="flex items-center gap-2 bg-white text-gray-900 px-4 py-1.5 rounded-md text-sm font-bold hover:bg-gray-100 transition"
-        >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-            Print Paper
-        </button>
+        <div className="flex items-center gap-3">
+            <button 
+                onClick={handleExport}
+                className="flex items-center gap-2 bg-gray-700 text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-gray-600 transition border border-gray-600"
+            >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                Export Word
+            </button>
+            <button 
+                onClick={() => window.print()}
+                className="flex items-center gap-2 bg-white text-gray-900 px-4 py-1.5 rounded-md text-sm font-bold hover:bg-gray-100 transition"
+            >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                Print
+            </button>
+        </div>
       </div>
 
-      {/* Actual Paper Content */}
-      <div className="p-8 sm:p-12 paper-container font-serif max-w-[21cm] mx-auto bg-white min-h-[29.7cm] relative">
+      {/* Actual Paper Content - ID added for Export */}
+      <div id="paper-content" className="p-8 sm:p-12 paper-container font-serif max-w-[21cm] mx-auto bg-white min-h-[29.7cm] relative">
         
         {/* Paper Header */}
         <div className="border-b-2 border-gray-900 pb-6 mb-8 text-center">
             <EditableText as="h1" text={paper.title} className="text-3xl font-bold text-gray-900 uppercase tracking-wide mb-2 block text-center" />
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-gray-700 font-medium mt-4">
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-gray-700 font-medium mt-4 header-info">
                 <span>Subject: <EditableText text={paper.subject} /></span>
                 <span>Grade: <EditableText text={paper.grade} /></span>
             </div>
-            <div className="flex justify-between mt-6 text-sm font-bold text-gray-900 border-t border-gray-300 pt-4">
+            <div className="flex justify-between mt-6 text-sm font-bold text-gray-900 border-t border-gray-300 pt-4 header-info">
                 <span>Time: <EditableText text={paper.timeAllowedMinutes} /> Mins</span>
                 <span>Total Marks: <EditableText text={paper.totalMarks} /></span>
             </div>
@@ -134,7 +186,7 @@ const PaperPreview: React.FC<PaperPreviewProps> = ({ paper }) => {
         <div className="space-y-8">
             {paper.sections.map((section, sIdx) => (
                 <div key={sIdx} className="break-inside-avoid">
-                    <div className="bg-gray-100 py-2 px-4 mb-6 rounded print:bg-transparent print:border-b print:border-gray-400 print:rounded-none print:px-0">
+                    <div className="bg-gray-100 py-2 px-4 mb-6 rounded print:bg-transparent print:border-b print:border-gray-400 print:rounded-none print:px-0 section-title">
                         <EditableText as="h2" text={section.title} className="font-bold text-lg text-gray-900 block" />
                         {section.instructions && (
                             <EditableText as="p" text={section.instructions} className="text-sm text-gray-600 italic mt-1 block" />
